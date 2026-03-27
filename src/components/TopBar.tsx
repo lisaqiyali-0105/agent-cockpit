@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface TopBarProps {
   onNewTask: () => void;
   isDark: boolean;

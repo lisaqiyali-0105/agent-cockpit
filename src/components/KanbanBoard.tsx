@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTaskStore } from '../store/tasks';
 import { TaskCard } from './TaskCard';
 import { TaskStatus } from '../types';
