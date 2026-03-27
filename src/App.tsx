@@ -1,13 +1,17 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { TopBar } from './components/TopBar';
 import { KanbanBoard } from './components/KanbanBoard';
 import { NewTaskModal } from './components/NewTaskModal';
+import { TerminalPane } from './components/TerminalPane';
 import { useTaskStore } from './store/tasks';
+import { StatusChange } from './types';
 
 function App() {
   const [isDark, setIsDark] = useState(false);
   const [showNewTask, setShowNewTask] = useState(false);
-  const { selectedTaskId, addTask } = useTaskStore();
+  const { selectedTaskId, addTask, updateStatus } = useTaskStore();
 
   const toggleTheme = () => {
     setIsDark(prev => {
@@ -16,10 +20,18 @@ function App() {
     });
   };
 
-  const handleCreateTask = (name: string, folder: string) => {
+  // Listen for status changes from Rust
+  React.useEffect(() => {
+    const unlistenPromise = listen<StatusChange>('status-change', event => {
+      updateStatus(event.payload.taskId, event.payload.status);
+    });
+    return () => { unlistenPromise.then(f => f()); };
+  }, [updateStatus]);
+
+  const handleCreateTask = async (name: string, folder: string) => {
     const id = crypto.randomUUID();
     addTask(name, folder, id);
-    // Claude process will be spawned in Task 10 (IPC wiring)
+    await invoke('create_task', { id, name, folder });
   };
 
   return (
@@ -33,6 +45,11 @@ function App() {
         <div className={`p-6 overflow-hidden ${selectedTaskId ? 'h-1/2' : 'flex-1'}`}>
           <KanbanBoard />
         </div>
+        {selectedTaskId && (
+          <div className="h-1/2">
+            <TerminalPane taskId={selectedTaskId} isDark={isDark} />
+          </div>
+        )}
       </div>
       {showNewTask && (
         <NewTaskModal
