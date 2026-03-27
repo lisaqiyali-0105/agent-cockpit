@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { TopBar } from './components/TopBar';
+import { KanbanBoard } from './components/KanbanBoard';
+import { useTaskStore } from './store/tasks';
 
 function App() {
   const [isDark, setIsDark] = useState(false);
   const [showNewTask, setShowNewTask] = useState(false);
+  const { selectedTaskId } = useTaskStore();
 
   const toggleTheme = () => {
     setIsDark(prev => {
@@ -19,8 +22,10 @@ function App() {
         isDark={isDark}
         onToggleTheme={toggleTheme}
       />
-      <div className="flex-1 overflow-hidden flex flex-col p-6">
-        {/* Kanban board and terminal pane go here */}
+      <div className="flex-1 overflow-hidden flex flex-col">
+        <div className={`p-6 overflow-hidden ${selectedTaskId ? 'h-1/2' : 'flex-1'}`}>
+          <KanbanBoard />
+        </div>
       </div>
     </div>
   );
