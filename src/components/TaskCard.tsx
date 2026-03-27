@@ -44,7 +44,7 @@ export function TaskCard({ task, isSelected, onClick, onMarkComplete }: TaskCard
         {task.status === 'your-turn' && (
           <span className="text-xs font-semibold text-amber-500">Needs you</span>
         )}
-        {task.status !== 'complete' && (
+        {task.status === 'running' && (
           <button
             onClick={e => { e.stopPropagation(); onMarkComplete(); }}
             className="text-xs text-[var(--text-secondary)] hover:text-green-500 transition-colors"
