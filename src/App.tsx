@@ -24,6 +24,8 @@ function App() {
   React.useEffect(() => {
     const unlistenPromise = listen<StatusChange>('status-change', event => {
       useTaskStore.getState().updateStatus(event.payload.taskId, event.payload.status);
+      const yourTurnCount = useTaskStore.getState().tasksByStatus('your-turn').length;
+      invoke('set_badge', { count: yourTurnCount });
     });
     return () => { unlistenPromise.then(f => f()); };
   }, []); // empty deps — use getState() to avoid stale closure issues

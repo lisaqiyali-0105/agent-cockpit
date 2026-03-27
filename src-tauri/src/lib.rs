@@ -1,6 +1,7 @@
 mod session;
 mod pty;
 mod watcher;
+mod logger;
 
 use session::{SessionMap, new_session_map};
 use std::io::Write;
@@ -23,6 +24,26 @@ fn create_task(
 }
 
 #[tauri::command]
+fn set_badge(count: u32) {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        use objc::runtime::Object;
+        use objc::{msg_send, sel, sel_impl, class};
+        let label = if count > 0 { count.to_string() } else { String::new() };
+        let app: *mut Object = msg_send![class!(NSApplication), sharedApplication];
+        let dock_tile: *mut Object = msg_send![app, dockTile];
+        if label.is_empty() {
+            let _: () = msg_send![dock_tile, setBadgeLabel: std::ptr::null::<Object>()];
+        } else {
+            let ns_label = std::ffi::CString::new(label).unwrap();
+            let ns_string: *mut Object = msg_send![class!(NSString), stringWithUTF8String: ns_label.as_ptr()];
+            let _: () = msg_send![dock_tile, setBadgeLabel: ns_string];
+        }
+        let _: () = msg_send![dock_tile, display];
+    }
+}
+
+#[tauri::command]
 fn send_input(
     sessions: tauri::State<SessionMap>,
     task_id: String,
@@ -42,7 +63,7 @@ pub fn run() {
         .manage(new_session_map())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![greet, create_task, send_input])
+        .invoke_handler(tauri::generate_handler![greet, create_task, send_input, set_badge])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

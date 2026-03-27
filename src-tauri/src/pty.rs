@@ -3,6 +3,7 @@ use std::io::Read;
 use tauri::{AppHandle, Emitter};
 use crate::session::{Session, SessionMap, TaskStatus};
 use crate::watcher::IdleWatcher;
+use crate::logger::SessionLogger;
 
 pub fn spawn_claude(
     app: AppHandle,
@@ -59,6 +60,8 @@ pub fn spawn_claude(
             });
         }
 
+        let logger = SessionLogger::new(&id);
+
         let mut reader: Box<dyn Read + Send> = match pair.master.try_clone_reader() {
             Ok(r) => r,
             Err(e) => {
@@ -98,6 +101,7 @@ pub fn spawn_claude(
                         "taskId": id,
                         "data": chunk,
                     }));
+                    logger.write_chunk(&chunk);
 
                     watcher.record_activity();
 
@@ -120,6 +124,7 @@ pub fn spawn_claude(
         }
 
         watcher.stop();
+        logger.write_status("your-turn");
 
         // Process exited
         {
