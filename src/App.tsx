@@ -11,7 +11,7 @@ import { StatusChange } from './types';
 function App() {
   const [isDark, setIsDark] = useState(false);
   const [showNewTask, setShowNewTask] = useState(false);
-  const { selectedTaskId, addTask, updateStatus } = useTaskStore();
+  const { selectedTaskId, addTask } = useTaskStore();
 
   const toggleTheme = () => {
     setIsDark(prev => {
@@ -23,10 +23,10 @@ function App() {
   // Listen for status changes from Rust
   React.useEffect(() => {
     const unlistenPromise = listen<StatusChange>('status-change', event => {
-      updateStatus(event.payload.taskId, event.payload.status);
+      useTaskStore.getState().updateStatus(event.payload.taskId, event.payload.status);
     });
     return () => { unlistenPromise.then(f => f()); };
-  }, [updateStatus]);
+  }, []); // empty deps — use getState() to avoid stale closure issues
 
   const handleCreateTask = async (name: string, folder: string) => {
     const id = crypto.randomUUID();

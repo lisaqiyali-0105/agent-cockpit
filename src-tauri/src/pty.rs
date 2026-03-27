@@ -55,6 +55,7 @@ pub fn spawn_claude(
                 status: TaskStatus::Running,
                 child: Some(child),
                 writer: Some(writer),
+                slave: Some(pair.slave),  // keep slave alive for child lifetime
             });
         }
 
