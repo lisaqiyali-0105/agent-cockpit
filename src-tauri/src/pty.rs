@@ -92,9 +92,13 @@ pub fn spawn_claude(
         });
 
         let mut buf = [0u8; 1024];
+        let mut clean_exit = false;
         loop {
             match reader.read(&mut buf) {
-                Ok(0) => break,
+                Ok(0) => {
+                    clean_exit = true;
+                    break;
+                }
                 Ok(n) => {
                     let chunk = String::from_utf8_lossy(&buf[..n]).to_string();
                     let _ = app.emit("terminal-output", serde_json::json!({
@@ -124,7 +128,10 @@ pub fn spawn_claude(
         }
 
         watcher.stop();
-        logger.write_status("your-turn");
+
+        if clean_exit {
+            logger.write_status("your-turn");
+        }
 
         // Process exited
         {
